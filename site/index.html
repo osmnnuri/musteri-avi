@@ -129,7 +129,10 @@ const when=s=>s?new Date(s).toLocaleString('tr-TR',{day:'numeric',month:'long',h
 let D=[],F=[],J=[],KS=[],page=0;const PS=40,K=r=>r[1].startsWith('Usta')?'Usta / zanaat':r[1];
 // İlgi alanları: hesap yok, yalnızca bu tarayıcının localStorage'ında durur.
 const IS=[['web','Web sitesi',/site|web|html|landing|kurumsal|sayfa|seo/i],['mobil','Mobil uygulama',/mobil|uygulama|android|ios|\bapp\b|flutter/i],['bakim','Yayına alma / bakım',/yay[ıi]n|hosting|bak[ıi]m|d[üu]zenle|g[üu]ncelle|webmaster|sdk|hata/i],['etic','E-ticaret',/e.?ticaret|ma[ğg]aza|[öo]deme|sepet|paytr|pazaryeri/i]];
-const PK='ilgi-v1',ILGI='__ilgi';
+// Aynı alan adında (osmnnuri.github.io) başka uygulamalar da var (ONY Panel, NoteX):
+// tarayıcı belleği ortak olduğundan her anahtar 'musteri-avi:' önekiyle tutulur.
+const NS='musteri-avi:',PK=NS+'ilgi-v1',FK=NS+'filtre',ILGI='__ilgi';
+try{for(const[o,n]of[['ilgi-v1',PK],['lead-f',FK]]){const v=localStorage.getItem(o);if(v!==null){if(localStorage.getItem(n)===null)localStorage.setItem(n,v);localStorage.removeItem(o)}}}catch(e){}
 let P=(()=>{try{const p=JSON.parse(localStorage.getItem(PK)||'null');return p&&Array.isArray(p.kats)&&Array.isArray(p.isler)?p:null}catch(e){return null}})();
 const jobMatch=j=>!!(P&&P.isler.length&&IS.some(t=>P.isler.includes(t[0])&&t[2].test(j.title+' '+j.text)));
 const inIlgi=k=>!!(P&&P.kats.includes(k));
@@ -164,8 +167,8 @@ $('dlgF').addEventListener('submit',e=>{
 });
 $('atla').onclick=()=>{if(!P){savePrefs({v:1,kats:[],isler:[],at:Date.now()});kalici(false)}$('dlg').close()};
 $('ilgiBtn').onclick=openDlg;
-const st=(()=>{try{return JSON.parse(localStorage.getItem('lead-f')||'{}')}catch(e){return{}}})();
-function save(){try{localStorage.setItem('lead-f',JSON.stringify({q:$('q').value,il:$('il').value,kat:$('kat').value,soc:$('soc').checked,yeni:$('yeni').checked}))}catch(e){}}
+const st=(()=>{try{return JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){return{}}})();
+function save(){try{localStorage.setItem(FK,JSON.stringify({q:$('q').value,il:$('il').value,kat:$('kat').value,soc:$('soc').checked,yeni:$('yeni').checked}))}catch(e){}}
 function bars(){
   const c={};D.forEach(r=>{c[K(r)]=(c[K(r)]||0)+1});
   const a=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,12),m=a.length?a[0][1]:1;
