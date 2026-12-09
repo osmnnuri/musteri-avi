@@ -2,7 +2,7 @@ name: Listeyi güncelle ve yayınla
 
 on:
   schedule:
-    - cron: "0 5 * * *"   # her gün 08:00 (Türkiye saati)
+    - cron: "23 4 * * *"  # her gün 07:23 (Türkiye saati); saat başı GitHub'da yoğun, çalışmalar düşebiliyor
   workflow_dispatch:
     inputs:
       osm:
