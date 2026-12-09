@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Müşteri Avı Listesi</title>
 <meta name="description" content="Her gün kendini güncelleyen müşteri avı listesi: R10.net'teki güncel web sitesi ve uygulama ilanları, ayrıca OpenStreetMap'te telefonu kayıtlı ama web sitesi kayıtlı olmayan Türkiye'deki işletmeler.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff4f00">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Müşteri Avı">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +46,19 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
 .pg{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
 .scroll{overflow-x:auto}
 .note{border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin:18px 0 0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:500}
+.ilgi{color:var(--acc2);border-color:currentColor}
+dialog{border:0;border-radius:8px;padding:0;max-width:min(640px,calc(100vw - 24px));width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(20 21 23/.55)}
+dialog form{padding:clamp(18px,4vw,28px);max-height:calc(100dvh - 40px);overflow:auto}
+dialog h2{margin-bottom:4px}fieldset{border:0;padding:0;margin:18px 0 0}legend{font-weight:500;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:15px;user-select:none}
+.chip input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.dlgf{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
 @media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 3em}}
 @media(prefers-reduced-motion:reduce){.t{transition:none}}
@@ -55,6 +74,8 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
    <div><b id="rJob">–</b><span class="sm mute">açık ilan</span></div>
   </div>
   <p class="sm mute" id="upd"></p>
+  <div class="acts"><button id="ilgiBtn">İlgi alanlarım</button><button id="install" class="pri" hidden>Uygulama olarak yükle</button></div>
+  <p class="sm mute" id="kalici"></p>
   <p class="note sm">Önce turuncu sayıdakilerle başla: Instagram/Facebook hesabı açmış ama sitesi olmayan işletme, dijitale zaten ilgili demektir.</p>
  </div>
  <div class="scale" aria-label="Kategoriye göre işletme sayısı">
@@ -86,6 +107,16 @@ label.ck{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
  <p class="sm mute" style="margin-top:24px">İşletme verisi: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL). İlanlar: R10.net, ilan sahiplerinin telefonları gizlenmiştir; iletişim için ilana gidin.</p>
 </div></section>
 
+<dialog id="dlg" aria-labelledby="dlgT">
+ <form method="dialog" id="dlgF">
+  <h2 id="dlgT">Neyle ilgileniyorsun?</h2>
+  <p class="sm mute">Seçtiklerine uyan işletmeler ve ilanlar öne çıkar. Hesap gerekmez; seçimlerin yalnızca bu tarayıcıda saklanır. Sonra “İlgi alanlarım”dan değiştirebilirsin.</p>
+  <fieldset><legend>Hangi işletmelere satmak istiyorsun?</legend><div class="chips" id="cKat"></div></fieldset>
+  <fieldset><legend>Hangi işleri alıyorsun?</legend><div class="chips" id="cIs"></div></fieldset>
+  <div class="dlgf"><button type="button" id="atla">Şimdilik atla</button><button type="submit" class="pri" id="kaydet">Kaydet</button></div>
+ </form>
+</dialog>
+
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -95,17 +126,54 @@ const day=s=>{if(!s)return null;const[y,m,d]=s.slice(0,10).split('-').map(Number
 const today=new Date();today.setHours(0,0,0,0);
 const recent=s=>{const d=day(s);return d&&(today-d)/864e5<=3};
 const when=s=>s?new Date(s).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'–';
-let D=[],F=[],page=0;const PS=40,K=r=>r[1].startsWith('Usta')?'Usta / zanaat':r[1];
+let D=[],F=[],J=[],KS=[],page=0;const PS=40,K=r=>r[1].startsWith('Usta')?'Usta / zanaat':r[1];
+// İlgi alanları: hesap yok, yalnızca bu tarayıcının localStorage'ında durur.
+const IS=[['web','Web sitesi',/site|web|html|landing|kurumsal|sayfa|seo/i],['mobil','Mobil uygulama',/mobil|uygulama|android|ios|\bapp\b|flutter/i],['bakim','Yayına alma / bakım',/yay[ıi]n|hosting|bak[ıi]m|d[üu]zenle|g[üu]ncelle|webmaster|sdk|hata/i],['etic','E-ticaret',/e.?ticaret|ma[ğg]aza|[öo]deme|sepet|paytr|pazaryeri/i]];
+const PK='ilgi-v1',ILGI='__ilgi';
+let P=(()=>{try{const p=JSON.parse(localStorage.getItem(PK)||'null');return p&&Array.isArray(p.kats)&&Array.isArray(p.isler)?p:null}catch(e){return null}})();
+const jobMatch=j=>!!(P&&P.isler.length&&IS.some(t=>P.isler.includes(t[0])&&t[2].test(j.title+' '+j.text)));
+const inIlgi=k=>!!(P&&P.kats.includes(k));
+function katOpts(){
+  const v=$('kat').value;
+  $('kat').innerHTML='<option value="">Tüm kategoriler</option>'+(P&&P.kats.length?`<option value="${ILGI}">İlgi alanlarım (${P.kats.length})</option>`:'')+KS.map(k=>`<option>${esc(k)}</option>`).join('');
+  $('kat').value=[...$('kat').options].some(o=>o.value===v)?v:'';
+}
+async function kalici(ask){
+  if(!P){$('kalici').textContent='';return}
+  let ok=false;const s=navigator.storage;
+  try{ok=s&&s.persisted?await s.persisted():false;if(!ok&&ask&&s&&s.persist)ok=await s.persist()}catch(e){}
+  const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  $('kalici').textContent=P.yok?'Bu tarayıcı veri saklamaya izin vermiyor (gizli sekme olabilir); seçimlerin sayfayı kapatınca gider.'
+    :ok||app?'Seçimlerin bu cihazda kalıcı olarak saklanıyor; siteyi kapatınca silinmez.'
+    :'Seçimlerin bu tarayıcıda saklanıyor, siteyi kapatınca silinmez. Yalnızca tarayıcı verilerini temizlersen gider; uygulama olarak yüklersen daha güvende olur.';
+}
+function savePrefs(p){
+  P=p;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){P.yok=true}
+}
+function openDlg(){
+  $('cKat').innerHTML=KS.map(k=>`<label class="chip"><input type="checkbox" name="kat" value="${esc(k)}"${inIlgi(k)?' checked':''}><span>${esc(k)}</span></label>`).join('');
+  $('cIs').innerHTML=IS.map(t=>`<label class="chip"><input type="checkbox" name="is" value="${t[0]}"${P&&P.isler.includes(t[0])?' checked':''}><span>${t[1]}</span></label>`).join('');
+  $('dlg').showModal();
+}
+$('dlgF').addEventListener('submit',e=>{
+  const f=new FormData($('dlgF'));
+  savePrefs({v:1,kats:f.getAll('kat'),isler:f.getAll('is'),at:Date.now()});
+  kalici(true);katOpts();
+  $('kat').value=P.kats.length?ILGI:($('kat').value===ILGI?'':$('kat').value);
+  apply();renderJobs();
+});
+$('atla').onclick=()=>{if(!P){savePrefs({v:1,kats:[],isler:[],at:Date.now()});kalici(false)}$('dlg').close()};
+$('ilgiBtn').onclick=openDlg;
 const st=(()=>{try{return JSON.parse(localStorage.getItem('lead-f')||'{}')}catch(e){return{}}})();
 function save(){try{localStorage.setItem('lead-f',JSON.stringify({q:$('q').value,il:$('il').value,kat:$('kat').value,soc:$('soc').checked,yeni:$('yeni').checked}))}catch(e){}}
 function bars(){
   const c={};D.forEach(r=>{c[K(r)]=(c[K(r)]||0)+1});
   const a=Object.entries(c).sort((x,y)=>y[1]-x[1]).slice(0,12),m=a.length?a[0][1]:1;
-  $('bars').innerHTML=a.map(([k,v])=>`<div class="bar${$('kat').value===k?' on':''}" data-k="${esc(k)}" role="button" tabindex="0"><span>${esc(k)}</span><div class="tr"><div class="t" style="width:${(v/m*100).toFixed(1)}%"></div></div><span>${fmt(v)}</span></div>`).join('');
+  $('bars').innerHTML=a.map(([k,v])=>`<div class="bar${$('kat').value===k||($('kat').value===ILGI&&inIlgi(k))?' on':''}" data-k="${esc(k)}" role="button" tabindex="0"><span>${esc(k)}</span><div class="tr"><div class="t" style="width:${(v/m*100).toFixed(1)}%"></div></div><span>${fmt(v)}</span></div>`).join('');
 }
 function apply(){
   const q=$('q').value.trim().toLocaleLowerCase('tr'),il=$('il').value,k=$('kat').value,s=$('soc').checked,y=$('yeni').checked;
-  F=D.filter(r=>(!il||r[3]===il)&&(!k||K(r)===k)&&(!s||r[6])&&(!y||recent(r[11]))&&(!q||(r[0]+' '+r[4]+' '+r[5]).toLocaleLowerCase('tr').includes(q)));
+  F=D.filter(r=>(!il||r[3]===il)&&(!k||(k===ILGI?inIlgi(K(r)):K(r)===k))&&(!s||r[6])&&(!y||recent(r[11]))&&(!q||(r[0]+' '+r[4]+' '+r[5]).toLocaleLowerCase('tr').includes(q)));
   page=0;save();bars();render();
 }
 function render(){
@@ -131,21 +199,35 @@ $('bars').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.prev
 $('prev').onclick=()=>{page--;render();$('tb').scrollIntoView({block:'start'})};$('next').onclick=()=>{page++;render();$('tb').scrollIntoView({block:'start'})};
 $('csv').onclick=csv;
 const nocache='?v='+Date.now();
+function renderJobs(){
+  // İlgi alanına uyan ilanlar üste; kendi içlerinde sıra korunur.
+  const L=[...J].sort((a,b)=>jobMatch(b)-jobMatch(a));
+  $('jobs').innerHTML=L.length?L.map(j=>`<tr><td><a href="${esc(j.url)}" rel="noopener">${esc(j.title)}</a>${jobMatch(j)?'<span class="tag ilgi">ilgine uygun</span>':''}${j.fit?'<span class="tag fit">uygun</span>':''}${recent(j.first_seen)?'<span class="tag new">yeni</span>':''}</td><td class="sm">${esc(j.text)}</td></tr>`).join(''):'<tr><td colspan="2" class="mute">Şu an uygun ilan yok; yarın tekrar bak.</td></tr>';
+}
 fetch('data/jobs.json'+nocache).then(r=>r.json()).then(d=>{
-  const J=d.items||[];$('rJob').textContent=fmt(J.length);
-  $('jobs').innerHTML=J.length?J.map(j=>`<tr><td><a href="${esc(j.url)}" rel="noopener">${esc(j.title)}</a>${j.fit?'<span class="tag fit">uygun</span>':''}${recent(j.first_seen)?'<span class="tag new">yeni</span>':''}</td><td class="sm">${esc(j.text)}</td></tr>`).join(''):'<tr><td colspan="2" class="mute">Şu an uygun ilan yok; yarın tekrar bak.</td></tr>';
+  J=d.items||[];$('rJob').textContent=fmt(J.length);renderJobs();
   $('upd').dataset.j=d.updated;showUpd();
 }).catch(()=>{$('jobs').innerHTML='<tr><td colspan="2" class="mute">İlanlar yüklenemedi; sayfayı yenile.</td></tr>'});
 fetch('data/isletmeler.json'+nocache).then(r=>r.json()).then(d=>{
   D=d.items||[];$('rTot').textContent=fmt(D.length);$('rSoc').textContent=fmt(D.filter(r=>r[6]).length);
   const ils=[...new Set(D.map(r=>r[3]))].sort((a,b)=>a.localeCompare(b,'tr'));
   $('il').innerHTML+=ils.map(i=>`<option>${esc(i)}</option>`).join('');
-  const ks=[...new Set(D.map(K))].sort((a,b)=>a.localeCompare(b,'tr'));
-  $('kat').innerHTML+=ks.map(k=>`<option>${esc(k)}</option>`).join('');
-  $('q').value=st.q||'';$('il').value=st.il||'';$('kat').value=st.kat||'';$('soc').checked=!!st.soc;$('yeni').checked=!!st.yeni;
+  KS=[...new Set(D.map(K))].sort((a,b)=>a.localeCompare(b,'tr'));
+  katOpts();
+  $('q').value=st.q||'';$('il').value=st.il||'';$('soc').checked=!!st.soc;$('yeni').checked=!!st.yeni;
+  // Kayıtlı filtre yoksa ilgi alanlarıyla aç.
+  $('kat').value=st.kat!==undefined?st.kat:(P&&P.kats.length?ILGI:'');
+  if($('kat').selectedIndex<0)$('kat').value='';
   $('upd').dataset.b=d.updated;showUpd();apply();
+  if(!P)openDlg();else kalici(false);
 }).catch(()=>{$('bars').innerHTML='<p class="sm mute">Veri yüklenemedi; sayfayı yenile.</p>'});
 function showUpd(){const u=$('upd').dataset;$('upd').textContent=`İlanlar son güncelleme: ${when(u.j)} · İşletmeler: ${when(u.b)}`}
+// PWA: çevrimdışı açılış ve ana ekrana yükleme.
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let inst=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!inst)return;inst.prompt();try{await inst.userChoice}catch(e){}inst=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>{$('install').hidden=true;kalici(true)});
 }
 </script>
 </body>

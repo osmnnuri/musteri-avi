@@ -153,7 +153,8 @@ def update_businesses():
     rows = []
     for e in els:
         t = e.get("tags", {})
-        k = t.get("shop") or t.get("amenity") or ""
+        # Bir yer hem shop hem amenity taşıyabilir (ör. kafe + shop=coffee); sorguda eşleşeni al.
+        k = next((v for v in (t.get("amenity"), t.get("shop")) if v in CAT_TR), t.get("shop") or t.get("amenity") or "")
         cat = f"Usta ({t['craft']})" if "craft" in t else CAT_TR.get(k, k)
         lat = e.get("lat") or e.get("center", {}).get("lat")
         lon = e.get("lon") or e.get("center", {}).get("lon")

@@ -1,0 +1,17 @@
+{
+  "name": "Müşteri Avı Listesi",
+  "short_name": "Müşteri Avı",
+  "description": "Web sitesi olmayan işletmeler ve açık web/uygulama ilanları; her gün güncellenir.",
+  "lang": "tr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9eaec",
+  "theme_color": "#ff4f00",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
