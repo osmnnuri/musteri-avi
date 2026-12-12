@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Müşteri Avı Listesi</title>
 <meta name="description" content="Her gün kendini güncelleyen müşteri avı listesi: R10.net'teki güncel web sitesi ve uygulama ilanları, ayrıca OpenStreetMap'te telefonu kayıtlı ama web sitesi kayıtlı olmayan Türkiye'deki işletmeler.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="theme-color" content="#ff4f00">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -62,8 +62,10 @@ dialog h2{margin-bottom:4px}fieldset{border:0;padding:0;margin:18px 0 0}legend{f
 @media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:7em minmax(0,1fr) 3em}}
 @media(prefers-reduced-motion:reduce){.t{transition:none}}
+.appswitch{position:fixed;top:12px;right:12px;z-index:50;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px}.appswitch:hover{border-color:var(--acc)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
+<a class="appswitch" href="/admin/" target="_blank" rel="noopener" title="ONY Yönetim Paneli'ne geç">⇄ ONY Panel</a>
 <section class="band"><div class="wrap top">
  <div>
   <h1>Web sitesi olmayan işletmeler ve açık web işleri</h1>
