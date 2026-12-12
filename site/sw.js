@@ -2,7 +2,7 @@
 // Sayfa ve veri: önce ağ (her zaman güncel), ağ yoksa son kayıtlı kopya.
 // Simge, manifest ve yazı tipleri: önbellekten, arkada yenilenir.
 // Kullanıcı tercihleri burada değil, localStorage'da durur; bu dosya onlara dokunmaz.
-const CACHE = 'musteri-avi-v1';
+const CACHE = 'musteri-avi-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -3,10 +3,11 @@
   "short_name": "Müşteri Avı",
   "description": "Web sitesi olmayan işletmeler ve açık web/uygulama ilanları; her gün güncellenir.",
   "lang": "tr",
-  "id": "./",
+  "id": "/musteri-avi/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": "focus-existing" },
   "background_color": "#e9eaec",
   "theme_color": "#ff4f00",
   "icons": [
