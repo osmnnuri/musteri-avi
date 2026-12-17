@@ -16,6 +16,7 @@ import sys
 import time
 import unicodedata
 import urllib.parse
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -81,9 +82,30 @@ def clean(s):
 
 
 # ---------------- R10 ilanları ----------------
+def r10_page():
+    """R10 bazen GitHub sunucularını 403 ile geri çeviriyor (bot koruması).
+    Engeli aşmaya çalışmıyoruz: bir kez biraz bekleyip yeniden soruyoruz, olmazsa vazgeçiyoruz."""
+    for attempt in range(2):
+        try:
+            return get(R10_URL)
+        except urllib.error.HTTPError as e:
+            if attempt == 0 and e.code in (403, 429, 500, 502, 503, 504):
+                log(f"  R10 {e.code} döndü; 90 sn sonra bir kez daha denenecek")
+                time.sleep(90)
+                continue
+            raise
+
+
 def update_jobs():
-    old = {j["id"]: j for j in load("jobs.json", {}).get("items", [])}
-    page = get(R10_URL)
+    prev = load("jobs.json", {})
+    old = {j["id"]: j for j in prev.get("items", [])}
+    try:
+        page = r10_page()
+    except Exception as e:
+        # Eski ilanlar yerinde kalsın; sayfa kullanıcıya ilanların hangi günden kaldığını söylesin.
+        prev["r10_hata"] = {"tarih": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "mesaj": str(e)[:120]}
+        save("jobs.json", prev)
+        raise
     found = {}
     pat = r'href="(?:https://www\.r10\.net)?/?(yazilim-kodlama-is-verenler/(\d+)-[^"]+?)(?:-\d+)?\.html"[^>]*>(.*?)</a>'
     for m in re.finditer(pat, page, re.S):
@@ -185,6 +207,8 @@ def main():
         update_jobs()
     except Exception as e:
         errors.append(f"R10: {e}")
+        # GitHub'da sarı uyarı olarak görünür, e-posta göndermez.
+        print(f"::warning title=R10 erişilemedi::{e}. Eski ilanlar korunuyor.", flush=True)
     want_osm = "--osm" in sys.argv or dt.date.today().weekday() == 0 or not (DATA / "isletmeler.json").exists()
     if want_osm:
         try:
@@ -193,8 +217,20 @@ def main():
             errors.append(f"OSM: {e}")
     for e in errors:
         log("HATA:", e)
-    # Hata olsa da eski veri yerinde; ikisi birden başarısızsa iş kırmızı yansın ki fark edilsin.
-    if len(errors) == (2 if want_osm else 1):
+    # Tek günlük kesinti için e-posta gönderme: eski veri yerinde ve sayfa durumu gösteriyor.
+    # Yalnızca veri gerçekten bayatladıysa (ilanlar 3, işletmeler 14 günden eski) iş kırmızı yansın.
+    stale = []
+    for name, days in (("jobs.json", 3), ("isletmeler.json", 14)):
+        upd = load(name, {}).get("updated")
+        try:
+            age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(upd)
+        except Exception:
+            age = dt.timedelta(days=999)
+        if age > dt.timedelta(days=days):
+            stale.append(f"{name} {age.days} gündür güncellenemedi")
+    for s_ in stale:
+        log("BAYAT:", s_)
+    if stale:
         sys.exit(1)
 
 

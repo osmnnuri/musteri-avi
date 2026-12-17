@@ -212,6 +212,8 @@ function renderJobs(){
 fetch('data/jobs.json'+nocache).then(r=>r.json()).then(d=>{
   J=d.items||[];$('rJob').textContent=fmt(J.length);renderJobs();
   $('upd').dataset.j=d.updated;showUpd();
+  // R10 son denemede erişime kapalıysa ilanların eski olduğunu açıkça söyle.
+  if(d.r10_hata&&(!d.updated||d.r10_hata.tarih>d.updated)){const n=document.createElement('p');n.className='sm';n.style.color='var(--acc)';n.textContent=`R10.net ${when(d.r10_hata.tarih)} denemesinde erişime kapalıydı; gösterilen ilanlar ${when(d.updated)} tarihli. Bir sonraki günlük denemede yenilenecek.`;$('jobs').closest('.wrap').querySelector('h2').after(n)}
 }).catch(()=>{$('jobs').innerHTML='<tr><td colspan="2" class="mute">İlanlar yüklenemedi; sayfayı yenile.</td></tr>'});
 fetch('data/isletmeler.json'+nocache).then(r=>r.json()).then(d=>{
   D=d.items||[];$('rTot').textContent=fmt(D.length);$('rSoc').textContent=fmt(D.filter(r=>r[6]).length);
